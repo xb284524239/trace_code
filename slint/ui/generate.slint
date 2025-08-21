@@ -1,0 +1,75 @@
+import { VerticalBox, LineEdit, Button } from "std-widgets.slint";
+import { AppData } from "../model/app-data.slint";
+
+export component Generate inherits Rectangle {
+    callback generate-code <=> generate-btn.clicked;
+    border-width: 1px;
+    border-color: grey;
+    VerticalBox {
+        spacing: 16px;
+        HorizontalLayout {
+            alignment: start;
+            Text {
+                text: "生成: ";
+                color: red;
+                font-size: 28px;
+                vertical-alignment: center;
+            }
+
+            Text {
+                color: gray;
+                font-size: 12px;
+                vertical-alignment: bottom;
+                text: "(注意: 1、程序仅支持单实例运行, 多开会生成重复追溯码; 2、使用前请校准电脑时间, 若时间回退会生成失败.)";
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 16px;
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                Text {
+                    text: "分类:";
+                    vertical-alignment: center;
+                }
+
+                LineEdit {
+                    text <=> AppData.category;
+                    input-type: number;
+                    placeholder-text: "如: 3111 (1000 - 9999)";
+                    init => {
+                        self.focus();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                Text {
+                    text: "数量:";
+                    vertical-alignment: center;
+                }
+
+                LineEdit {
+                    text <=> AppData.count;
+                    input-type: number;
+                    placeholder-text: "如: 500000";
+                }
+            }
+
+            generate-btn := Button {
+                enabled: !AppData.working;
+                text: AppData.working ? "正在生成" : "开始生成";
+            }
+
+            Button {
+                text: "清空数据";
+                enabled: !AppData.working;
+                clicked => {
+                    AppData.category = "";
+                    AppData.count = "";
+                }
+            }
+        }
+    }
+}

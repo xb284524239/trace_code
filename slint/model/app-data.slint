@@ -1,0 +1,12 @@
+export struct OutputCode {
+    valid: bool,
+    code: string,
+}
+
+export global AppData {
+    in property <bool> working: false;
+    in-out property <string> category: "";
+    in-out property <string> count: "";
+    in-out property <string> code_input: "";
+    in-out property <[OutputCode]> code_output: [];
+}

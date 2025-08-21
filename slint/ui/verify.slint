@@ -1,0 +1,81 @@
+import { VerticalBox, TextEdit, Button, ScrollView, ListView, HorizontalBox } from "std-widgets.slint";
+import { AppData } from "../model/app-data.slint";
+
+export component Verify inherits Rectangle {
+    callback verify-code <=> verify-btn.clicked;
+    border-width: 1px;
+    border-color: grey;
+    VerticalBox {
+        spacing: 16px;
+        HorizontalLayout {
+            alignment: start;
+            Text {
+                text: "校验: ";
+                color: red;
+                font-size: 28px;
+                vertical-alignment: center;
+            }
+
+            Text {
+                color: gray;
+                font-size: 12px;
+                vertical-alignment: bottom;
+                text: "(注意: 1、每行一个追溯码; 2、不能超过一百行.)";
+            }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 16px;
+            input_code := TextEdit {
+                horizontal-stretch: 1;
+                font-size: 14px;
+                placeholder-text: "例如:\n\n12335890199919474252\n12334390199919434094\n12339140199919396276\n12335390199919394585\n12336880199919468738\n12338080199919479499\n12331040199919432147\n12336100199919481011";
+                text <=> AppData.code_input;
+            }
+
+            VerticalLayout {
+                spacing: 16px;
+                alignment: center;
+                verify-btn := Button {
+                    enabled: !AppData.working;
+                    text: AppData.working ? "正在校验" : "开始校验";
+                }
+
+                Button {
+                    text: "清空数据";
+                    enabled: !AppData.working;
+                    clicked => {
+                        AppData.code_input = "";
+                        AppData.code_output = [];
+                    }
+                }
+            }
+
+            output_code := Rectangle {
+                border-width: 1px;
+                border-radius: 4px;
+                background: white;
+                horizontal-stretch: 1;
+                HorizontalBox {
+                    ListView {
+                        for code[i] in AppData.code_output: Text {
+                            font-size: 14px;
+                            color: code.valid ? green : red;
+                            text: (code.valid ? "有 效:  " : "无 效:  ") + code.code;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    states [
+        active when input_code.has-focus: {
+            output_code.border-color: grey;
+        }
+        inactive when !input_code.has-focus: {
+            output_code.border-color: rgb(239, 239, 239);
+        }
+    ]
+}

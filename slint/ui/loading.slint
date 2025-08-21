@@ -1,0 +1,19 @@
+import { Spinner } from "std-widgets.slint";
+
+export component Loading inherits PopupWindow {
+    close-policy: no-auto-close;
+    Rectangle {
+        opacity: 0.75;
+        background: black;
+        spinner := Spinner {
+            indeterminate: true;
+        }
+
+        Text {
+            y: spinner.y + spinner.height + 10px;
+            text: "正在处理，请您稍候...";
+            color: white;
+            font-size: 14px;
+        }
+    }
+}

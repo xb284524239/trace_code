@@ -1,0 +1,37 @@
+import { LineEdit, Button, VerticalBox, HorizontalBox, TextEdit, CheckBox, Spinner } from "std-widgets.slint";
+import { Loading } from "loading.slint";
+import { Generate } from "generate.slint";
+import { Verify } from "verify.slint";
+import { AppData } from "../model/app-data.slint";
+export { AppData }
+
+export component Application inherits Window {
+    in property <string> app-title: "清风追溯码";
+    property <bool> working: AppData.working;
+    callback verify-code <=> verify.verify-code;
+    callback generate-code <=> generate.generate-code;
+    title: app-title;
+    preferred-width: 700px;
+    preferred-height: 500px;
+    default-font-size: 14px;
+    icon: @image-url("../../asset/logo.png");
+    VerticalBox {
+        spacing: 32px;
+        generate := Generate { }
+
+        verify := Verify { }
+    }
+
+    loading := Loading {
+        width: root.width;
+        height: root.height;
+    }
+
+    changed working => {
+        if (working) {
+            loading.show();
+        } else {
+            loading.close();
+        }
+    }
+}
