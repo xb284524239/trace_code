@@ -2,15 +2,7 @@
 
 use slint::ComponentHandle;
 use std::env;
-
-mod slint_gen_code {
-    slint::include_modules!();
-}
-pub use slint_gen_code::{AppData, Application, OutputCode};
-
-mod trace_code;
-mod util;
-pub use trace_code::TraceCode;
+use trace_code::{slint_gen_code::Application, util};
 
 fn main() {
     let app = Application::new().unwrap();

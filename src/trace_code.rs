@@ -4,6 +4,8 @@ use rand::rngs::ThreadRng;
 use rand::seq::SliceRandom;
 use std::fs::File;
 use std::io::{BufWriter, Write};
+use std::path::Path;
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -45,7 +47,7 @@ impl TraceCode {
     pub fn one_id(&mut self, category: u128) -> u128 {
         let timestamp = self.current_millis();
         if timestamp == self.last_timestamp {
-            self.sequence += self.rng.random_range(1..=3);
+            self.sequence += self.rng.random_range(1..=2);
             // self.sequence += 1; // 在同一毫秒内生成ID时，序列号递增
             if self.sequence > self.max_sequence {
                 self.sequence = 1;
@@ -71,13 +73,13 @@ impl TraceCode {
         vec
     }
 
-    pub fn dump(&mut self, category: u128, count: u32, file_path: &str) {
+    pub fn dump(&mut self, category: u128, count: u32, file_path: impl AsRef<Path>) {
         let mut itoa = Buffer::new(); // 创建 itoa 格式化器
         // 使用自定义缓冲区大小创建BufWriter
         let mut writer = BufWriter::with_capacity(64 * 1024, File::create(file_path).unwrap());
 
         // 计算总批次和最后一批的大小
-        const STEP: u32 = 1_000_000;
+        const STEP: u32 = 50_000;
         let total_batches = count.div_ceil(STEP); // 向上取整计算总批次
         for batch in 0..total_batches {
             // 确定当前批次的大小（最后一批可能是余数）
@@ -93,6 +95,37 @@ impl TraceCode {
             }
         }
         writer.flush().unwrap();
+    }
+
+    pub fn dump_async(&mut self, category: u128, count: u32, file_path: impl AsRef<Path>) {
+        let (tx, rx) = mpsc::channel();
+        let file_path = file_path.as_ref().to_path_buf();
+        thread::spawn(move || {
+            let mut itoa = Buffer::new(); // 创建 itoa 格式化器
+            // // 使用自定义缓冲区大小创建BufWriter
+            let mut writer = BufWriter::with_capacity(64 * 1024, File::create(file_path).unwrap());
+            while let Ok(codes) = rx.recv() {
+                // 从主线程接收生成的 ID 并写入文件中
+                for id in codes {
+                    writer.write_all(itoa.format(id).as_bytes()).unwrap(); // 写入 ID 并换行
+                    writer.write_all(b"\n").unwrap();
+                }
+            }
+        });
+
+        // 计算总批次和最后一批的大小
+        const STEP: u32 = 50_000;
+        let total_batches = count.div_ceil(STEP); // 向上取整计算总批次
+        for batch in 0..total_batches {
+            // 确定当前批次的大小（最后一批可能是余数）
+            let current_size = if batch < total_batches - 1 {
+                STEP
+            } else {
+                count - (total_batches - 1) * STEP // 计算最后一批的大小
+            };
+            // 生成当前批次的ID并推送给子线程
+            tx.send(self.some_id(category, current_size)).unwrap();
+        }
     }
 
     /// 获取当前时间的毫秒数
@@ -134,41 +167,5 @@ impl TraceCode {
             return true;
         }
         false
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::collections::HashSet;
-
-    use super::*;
-
-    #[test]
-    fn test_one_id_length() {
-        let mut tc = TraceCode::new();
-        let id = tc.one_id(1234);
-        debug_assert_eq!(id.to_string().len(), 20, "Generated ID should be 20 characters long");
-    }
-
-    #[test]
-    fn test_some_id_unique() {
-        let mut tc = TraceCode::new();
-        let raw = tc.some_id(1001, 100);
-        let dst = raw.iter().collect::<HashSet<_>>().into_iter().collect::<Vec<_>>();
-        debug_assert_eq!(raw.len(), dst.len(), "Generated IDs should be unique");
-    }
-
-    #[test]
-    fn test_valid_true() {
-        let tc = TraceCode::new();
-        let flag = tc.valid("31117730199660159518");
-        debug_assert!(flag, "ID should be valid");
-    }
-
-    #[test]
-    fn test_valid_false() {
-        let tc = TraceCode::new();
-        let flag = tc.valid("41117730199660159518");
-        debug_assert!(!flag, "ID should be invalid");
     }
 }

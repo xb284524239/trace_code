@@ -1,14 +1,16 @@
+use crate::{
+    slint_gen_code::{AppData, Application, OutputCode},
+    trace_code::TraceCode,
+};
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult, MessageLevel};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 use std::{
     path::PathBuf,
     rc::Rc,
     thread,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Instant, SystemTime, UNIX_EPOCH},
 };
-
-use crate::{AppData, Application, OutputCode, TraceCode};
-use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult, MessageLevel};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 pub fn gen_valid(category: SharedString, count: SharedString) -> Result<(u128, u32), String> {
     let category = category.trim();
@@ -101,12 +103,17 @@ pub fn generate_code(app_weak: Weak<Application>) {
                 if let Some(file_handle) = save_file(&handle, file_name).await {
                     thread::spawn(move || {
                         // 生成追溯码
+                        let now = Instant::now();
                         let file_path = file_handle.path().to_str().unwrap().to_string();
-                        TraceCode::new().dump(category, count, file_path.as_str());
+                        TraceCode::new().dump_async(category, count, file_path.as_str());
                         // 异步通知生成完毕
                         slint::invoke_from_event_loop(move || {
                             slint::spawn_local(async move {
-                                info(&app_weak.unwrap().window().window_handle(), format!("追溯码生成完毕:\n{}", file_path)).await;
+                                info(
+                                    &app_weak.unwrap().window().window_handle(),
+                                    format!("【{count}】条追溯码已生成, 耗时:【{}ms】\n文件路径: {file_path}", now.elapsed().as_millis()),
+                                )
+                                .await;
                                 let app = app_weak.unwrap();
                                 let app_data = app.global::<AppData>();
                                 app_data.set_category("".into());

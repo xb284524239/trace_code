@@ -3,6 +3,10 @@ name = "trace_code"
 version = "1.0.0"
 edition = "2024"
 
+[lib]
+name = "trace_code"
+path = "src/lib.rs"
+
 [[bin]]
 name = "清风追溯码"
 path = "src/main.rs"
@@ -27,7 +31,11 @@ embed-resource = "3"
 slint-build = { git = "https://github.com/slint-ui/slint.git", rev = "1479c3f5" }
 
 [dev-dependencies]
-criterion = "0.7"
+criterion = { version = "0.7", features = ["html_reports"] }
+
+[[bench]]
+name = "trace_code_bench" # 基准测试名称
+harness = false           # 禁用默认测试框架，使用 Criterion 框架
 
 [profile.release]
 lto = true
